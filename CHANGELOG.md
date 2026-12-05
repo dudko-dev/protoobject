@@ -1,3 +1,8 @@
+# 2.1.64 / 2026-12-05
+
+### :tada: Enhancements
+- Updated dependencies: @sergdudko/objectstream, globals, prettier
+
 # 2.1.63 / 2026-11-28
 
 ### :tada: Enhancements
