@@ -1,3 +1,8 @@
+# 2.1.66 / 2026-12-19
+
+### :tada: Enhancements
+- Updated dependencies: @sergdudko/objectstream, prettier, tsx, typescript-eslint
+
 # 2.1.65 / 2026-12-12
 
 ### :tada: Enhancements
