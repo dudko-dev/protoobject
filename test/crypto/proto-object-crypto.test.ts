@@ -1,5 +1,5 @@
 import { describe, it } from "node:test";
-import { ok, equal, notEqual } from "node:assert";
+import { ok, equal, notEqual, throws } from "node:assert";
 import {
   ProtoObjectCrypto,
   EncryptionAlgorithm,
@@ -88,6 +88,37 @@ describe("ProtoObjectCrypto", function () {
     equal(decrypted.id, obj.id);
     equal(decrypted.message, obj.message);
     equal(decrypted.value, obj.value);
+  });
+
+  it("should round-trip every algorithm", async () => {
+    const obj = new TestCryptoObject({ id: "alg", message: "m", value: 1 });
+    for (const algorithm of Object.values(EncryptionAlgorithm)) {
+      const encrypted = obj.encrypt("password", algorithm);
+      equal(encrypted.kdf, "scrypt");
+      equal(ProtoObjectCrypto.decrypt(encrypted, "password").id, "alg");
+    }
+  });
+
+  it("should decrypt data encrypted before 2.2.0", async () => {
+    // Written by protoobject 2.1.56
+    const legacy = {
+      algorithm: EncryptionAlgorithm.AES256,
+      data: "5479b98477c7250cb21ed33328c581e7a587bb36a3db848ce59d2df6136525c5daa945043726b5dde32b93e594bd2845a84eecc38c1139188b0d0fd94e694f80",
+      iv: "20fecf376c93e48a1467ed1c14c71042",
+      salt: "f87fc8e4a17a22dcdba10349bf6b6c08",
+    };
+    const decrypted = ProtoObjectCrypto.decrypt(legacy, "legacy-password");
+    equal(decrypted.id, "legacy");
+    equal(decrypted.message, "written by 2.1.56");
+  });
+
+  it("should reject an unknown key derivation", async () => {
+    const obj = new TestCryptoObject({ id: "kdf", message: "m", value: 1 });
+    const encrypted = { ...obj.encrypt("password"), kdf: "unknown" as any };
+    throws(
+      () => ProtoObjectCrypto.decrypt(encrypted, "password"),
+      /Unsupported key derivation/
+    );
   });
 
   it("should create encrypted backup", async () => {
