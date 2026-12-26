@@ -1,3 +1,8 @@
+# 2.2.1 / 2026-12-26
+
+### :tada: Enhancements
+- Updated dependencies: @sergdudko/objectstream
+
 # 2.2.0 / 2026-12-26
 
 ### :bug: Bug Fixes
