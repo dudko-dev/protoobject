@@ -1,3 +1,13 @@
+# 2.2.0 / 2026-12-26
+
+### :bug: Bug Fixes
+- `ProtoObjectCrypto` derives the encryption key with scrypt instead of a single SHA-256. Data encrypted by earlier versions is still decrypted; data encrypted by this version carries `kdf: "scrypt"` and cannot be read by earlier ones
+- AES-192 and AES-128 no longer fail with `Invalid key length`
+
+### :tada: Enhancements
+- Updated dependencies, closing the known vulnerabilities in the development tools
+- Added CodeQL analysis
+
 # 2.1.66 / 2026-12-19
 
 ### :tada: Enhancements

@@ -32,6 +32,7 @@ export { ProtoObjectStream } from "./classes/proto-object-stream.js";
 export {
   ProtoObjectCrypto,
   EncryptionAlgorithm,
+  KeyDerivation,
   HashAlgorithm,
 } from "./classes/proto-object-crypto.js";
 export type {

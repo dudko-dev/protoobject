@@ -9,6 +9,7 @@ import {
   createCipheriv,
   createDecipheriv,
   randomBytes,
+  scryptSync,
 } from "node:crypto";
 import { ProtoObject } from "./proto-object.js";
 import type { ProtoObjectDynamicMethods } from "../types/dynamic-methods.js";
@@ -33,6 +34,13 @@ export enum HashAlgorithm {
 }
 
 /**
+ * Key derivation functions supported
+ */
+export enum KeyDerivation {
+  SCRYPT = "scrypt",
+}
+
+/**
  * Encrypted data structure
  */
 export interface EncryptedData {
@@ -40,6 +48,8 @@ export interface EncryptedData {
   data: string;
   iv: string;
   salt: string;
+  /** Absent in data encrypted before 2.2.0, which used a single SHA-256 */
+  kdf?: KeyDerivation;
 }
 
 /**
@@ -54,6 +64,47 @@ export interface ProtoObjectCryptoStaticMethods<
   }): U;
 }
 /* eslint-enable no-unused-vars */
+
+/**
+ * Key length in bytes for each algorithm
+ */
+const KEY_LENGTHS: { [key in EncryptionAlgorithm]: number } = {
+  [EncryptionAlgorithm.AES256]: 32,
+  [EncryptionAlgorithm.AES192]: 24,
+  [EncryptionAlgorithm.AES128]: 16,
+};
+
+/**
+ * scrypt cost parameters. Changing them makes existing data unreadable:
+ * introduce a new KeyDerivation value instead.
+ */
+const SCRYPT_OPTIONS = { N: 16384, r: 8, p: 5 };
+
+/**
+ * Derive an encryption key from a password
+ */
+function deriveKey(
+  password: string,
+  salt: string,
+  algorithm: EncryptionAlgorithm,
+  kdf?: KeyDerivation
+): Buffer {
+  if (kdf === undefined) {
+    // Data encrypted before 2.2.0: read only, never written
+    return createHash("sha256")
+      .update(password + salt)
+      .digest();
+  }
+  if (kdf !== KeyDerivation.SCRYPT) {
+    throw new Error(`Unsupported key derivation: ${kdf}`);
+  }
+  return scryptSync(
+    password,
+    Buffer.from(salt, "hex"),
+    KEY_LENGTHS[algorithm],
+    SCRYPT_OPTIONS
+  );
+}
 
 /**
  * Base class for Crypto-enabled ProtoObjects
@@ -98,13 +149,10 @@ export class ProtoObjectCrypto<
     algorithm: EncryptionAlgorithm = EncryptionAlgorithm.AES256
   ): EncryptedData {
     const data = JSON.stringify(this.toJSON());
-    const salt = randomBytes(16);
+    const salt = randomBytes(16).toString("hex");
     const iv = randomBytes(16);
-
-    // Derive key from password and salt
-    const key = createHash("sha256")
-      .update(password + salt.toString("hex"))
-      .digest();
+    const kdf = KeyDerivation.SCRYPT;
+    const key = deriveKey(password, salt, algorithm, kdf);
 
     const cipher = createCipheriv(algorithm, key, iv);
     let encrypted = cipher.update(data, "utf8", "hex");
@@ -114,7 +162,8 @@ export class ProtoObjectCrypto<
       algorithm,
       data: encrypted,
       iv: iv.toString("hex"),
-      salt: salt.toString("hex"),
+      salt,
+      kdf,
     };
   }
 
@@ -125,12 +174,8 @@ export class ProtoObjectCrypto<
    * @returns Decrypted object data
    */
   static decrypt(encryptedData: EncryptedData, password: string): any {
-    const { algorithm, data, iv, salt } = encryptedData;
-
-    // Derive key from password and salt
-    const key = createHash("sha256")
-      .update(password + salt)
-      .digest();
+    const { algorithm, data, iv, salt, kdf } = encryptedData;
+    const key = deriveKey(password, salt, algorithm, kdf);
 
     const decipher = createDecipheriv(algorithm, key, Buffer.from(iv, "hex"));
     let decrypted = decipher.update(data, "hex", "utf8");

@@ -1,6 +1,6 @@
 {
   "name": "protoobject",
-  "version": "2.1.66",
+  "version": "2.2.0",
   "description": "A universal class for creating any JSON objects and simple manipulations with them.",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
@@ -123,5 +123,11 @@
   },
   "dependencies": {
     "@sergdudko/objectstream": "^4.0.64"
+  },
+  "overrides": {
+    "nyc": {
+      "glob": "^15.0.10",
+      "minimatch": "^11.0.10"
+    }
   }
 }
