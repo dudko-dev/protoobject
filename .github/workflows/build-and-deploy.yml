@@ -139,7 +139,7 @@ jobs:
           name: v${{ env.RELEASE_VERSION }}
           body_path: ${{ github.workspace }}/README.md
           repository: dudko-dev/protoobject
-          token: ${{ secrets.TOKEN_FOR_WORKFLOW }}
+          token: ${{ secrets.GITHUB_TOKEN }}
           draft: false
           prerelease: ${{ !!endsWith(env.RELEASE_VERSION, '-beta') }}
       - name: Set registry npm packages
